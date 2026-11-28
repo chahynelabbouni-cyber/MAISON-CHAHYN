@@ -9,7 +9,6 @@ import android.media.MediaCodecInfo;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
-import android.media.MediaMuxer;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
@@ -297,58 +296,23 @@ final class Pipeline {
         Uri dst = cr.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), cv);
         if (dst == null) throw new Exception("Impossible d'enregistrer dans la Galerie.");
         boolean ok = false;
-        try (ParcelFileDescriptor pfd = cr.openFileDescriptor(dst, "rw")) {
-            MediaMuxer mx = new MediaMuxer(pfd.getFileDescriptor(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-            MediaExtractor ex = new MediaExtractor();
-            ex.setDataSource(ctx, src, null);
-            int vt = -1; MediaFormat vf = null;
-            for (int i = 0; i < ex.getTrackCount(); i++) {
-                MediaFormat f = ex.getTrackFormat(i);
-                String m = f.getString(MediaFormat.KEY_MIME);
-                if (m != null && m.startsWith("video/")) { vt = i; vf = f; break; }
+        try (ParcelFileDescriptor inFd = cr.openFileDescriptor(src, "r");
+             ParcelFileDescriptor outFd = cr.openFileDescriptor(dst, "rwt");
+             java.nio.channels.FileChannel inCh = new FileInputStream(inFd.getFileDescriptor()).getChannel();
+             java.nio.channels.FileChannel outCh = new FileOutputStream(outFd.getFileDescriptor()).getChannel()) {
+            // keep the original file byte for byte; only the audio track is swapped
+            List<byte[]> frames = new ArrayList<>(aSamples.size());
+            for (Sample a : aSamples) frames.add(java.util.Arrays.copyOfRange(aData, a.off, a.off + a.size));
+            byte[] csd = null;
+            if (aOut != null && aOut.containsKey("csd-0")) {
+                ByteBuffer c = aOut.getByteBuffer("csd-0");
+                csd = new byte[c.remaining()]; c.get(csd);
             }
-            MediaMetadataRetriever mr = new MediaMetadataRetriever();
-            int rot = 0; String loc = null;
-            try {
-                mr.setDataSource(ctx, src);
-                String r = mr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION);
-                if (r != null) rot = Integer.parseInt(r);
-                loc = mr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION);
-            } catch (Exception ignored) {
-            } finally { mr.release(); }
-            mx.setOrientationHint(rot);
-            if (loc != null) {
-                Matcher m = Pattern.compile("([+-]\\d+\\.\\d+)([+-]\\d+\\.\\d+)").matcher(loc);
-                if (m.find()) try { mx.setLocation(Float.parseFloat(m.group(1)), Float.parseFloat(m.group(2))); } catch (Exception ignored) { }
-            }
-            int outV = -1;
-            if (vt >= 0) { vf.setInteger(MediaFormat.KEY_ROTATION, 0); outV = mx.addTrack(vf); }
-            int outA = mx.addTrack(aOut);
-            mx.start();
-            long durUs = vf != null && vf.containsKey(MediaFormat.KEY_DURATION) ? vf.getLong(MediaFormat.KEY_DURATION) : 0;
-            if (vt >= 0) {
-                ex.selectTrack(vt);
-                int cap = vf.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE) ? vf.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE) : 0;
-                ByteBuffer buf = ByteBuffer.allocateDirect(Math.max(cap, 32 << 20));
-                MediaCodec.BufferInfo vi = new MediaCodec.BufferInfo();
-                // interleave video and audio by timestamp so the file plays smoothly everywhere
-                int ai = 0;
-                while (true) {
-                    check();
-                    int n = ex.readSampleData(buf, 0);
-                    if (n < 0) break;
-                    long t = ex.getSampleTime();
-                    while (ai < aSamples.size() && aSamples.get(ai).pts <= t) ai = writeAudio(mx, outA, aData, aSamples, ai);
-                    vi.set(0, n, t, (ex.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0 ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
-                    mx.writeSampleData(outV, buf, vi);
-                    ex.advance();
-                    if (durUs > 0) progress.update(85 + (int) Math.min(14, 14 * t / durUs), "Création de la vidéo…");
-                }
-                while (ai < aSamples.size()) ai = writeAudio(mx, outA, aData, aSamples, ai);
-            } else {
-                for (int ai = 0; ai < aSamples.size(); ) ai = writeAudio(mx, outA, aData, aSamples, ai);
-            }
-            mx.stop(); mx.release(); ex.release();
+            Mp4AudioReplace.run(inCh, outCh, frames, csd, new Mp4AudioReplace.Progress() {
+                @Override public void update(long d, long t) throws Exception { check(); progress.update(85 + (int) (14 * d / Math.max(1, t)), "Création de la vidéo…"); }
+            });
+            outCh.force(true);
+            progress.log("output written: " + outCh.size() + " bytes (original " + inCh.size() + ")");
             ok = true;
         } finally {
             if (ok) {
@@ -361,14 +325,6 @@ final class Pipeline {
         }
         progress.update(100, "Terminé");
         return dst;
-    }
-
-    private static int writeAudio(MediaMuxer mx, int track, byte[] data, List<Sample> s, int i) {
-        Sample a = s.get(i);
-        MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
-        bi.set(0, a.size, a.pts, a.flags);
-        mx.writeSampleData(track, ByteBuffer.wrap(data, a.off, a.size).slice(), bi);
-        return i + 1;
     }
 
     /** Soft limiter: transparent below -3 dBFS, never exceeds -1 dBFS. */
