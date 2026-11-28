@@ -85,7 +85,8 @@ final class Mp4AudioReplace {
         int origCount = ByteBuffer.wrap(stsz.data).getInt(8);
         // exactly as many frames as the original: identical timing tables (stts, edit list) stay valid
         List<byte[]> fr = new ArrayList<>(frames);
-        while (fr.size() > origCount) fr.remove(fr.size() - 1);
+        // the encoder adds priming frames (silence) at the START: drop those, otherwise the sound lags the picture
+        while (fr.size() > origCount) fr.remove(0);
         while (fr.size() < origCount) fr.add(fr.get(fr.size() - 1));
         long[] aoffs = new long[origCount];
         ByteBuffer sz = ByteBuffer.allocate(12 + 4 * origCount);

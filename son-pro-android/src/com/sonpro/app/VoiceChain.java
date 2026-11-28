@@ -13,14 +13,13 @@ final class VoiceChain {
         eq = new Biquad[]{
                 Biquad.highPass(sr, 75, 0.707),
                 Biquad.highPass(sr, 75, 0.707),          // 24 dB/oct below 75 Hz: rumble, handling
-                Biquad.lowShelf(sr, 150, 0.7, 2.5),      // warmth, "close to the mic"
-                Biquad.peak(sr, 380, 1.2, -3.0),         // less boxy / room
-                Biquad.peak(sr, 3200, 0.9, 3.0),         // presence, intelligibility
-                Biquad.peak(sr, 6800, 3.0, -1.5),        // tame harsh "s"
-                Biquad.highShelf(sr, 11000, 0.7, 2.5),   // air
+                Biquad.lowShelf(sr, 140, 0.7, 1.5),      // a little warmth
+                Biquad.peak(sr, 400, 1.0, -1.5),         // slightly less boxy
+                Biquad.peak(sr, 3000, 0.8, 1.5),         // gentle presence
+                Biquad.highShelf(sr, 10000, 0.7, 1.0),   // a touch of air
         };
-        att = Math.exp(-1.0 / (0.005 * sr));
-        rel = Math.exp(-1.0 / (0.120 * sr));
+        att = Math.exp(-1.0 / (0.015 * sr));
+        rel = Math.exp(-1.0 / (0.250 * sr));
     }
 
     void process(float[] x) {
@@ -30,10 +29,10 @@ final class VoiceChain {
             double p = v * v;
             env = p > env ? att * env + (1 - att) * p : rel * env + (1 - rel) * p;
             double db = 10 * Math.log10(env + 1e-12);
-            // 3:1 above -26 dBFS, soft knee of 6 dB
-            double over = db + 26, g = 0;
-            if (over > 3) g = -(over - 0) * (1 - 1 / 3.0);
-            else if (over > -3) g = -((over + 3) * (over + 3) / 12.0) * (1 - 1 / 3.0);
+            // gentle 2:1 above -24 dBFS, wide soft knee: evens the level without "pumping"
+            double over = db + 24, g = 0, k = 1 - 1 / 2.0;
+            if (over > 5) g = -over * k;
+            else if (over > -5) g = -((over + 5) * (over + 5) / 20.0) * k;
             x[i] = (float) (v * Math.pow(10, g / 20));
         }
     }

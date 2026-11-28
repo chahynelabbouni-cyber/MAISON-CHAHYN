@@ -194,7 +194,7 @@ final class Pipeline {
     // ---------- 2. enhance in overlapping chunks ----------
 
     private void enhance(File in, File out, final long total, final float pre, float atten) throws Exception {
-        try (Enhancer en = new Enhancer(asset("enc.onnx"), asset("erb_dec.onnx"), asset("df_dec.onnx"), atten);
+        try (Enhancer en = new Enhancer(asset("enc.onnx"), asset("erb_dec.onnx"), asset("df_dec.onnx"), Math.min(atten, 35f)); // keep a faint natural floor even at max
              final RandomAccessFile ra = new RandomAccessFile(in, "r");
              final BufferedOutputStream os = new BufferedOutputStream(new FileOutputStream(out), 1 << 20)) {
             stats = Chunker.run(en, derev(atten), new Chunker.Source() {
@@ -217,9 +217,11 @@ final class Pipeline {
     /** Room-echo removal, by strength: off for Légère, moderate for Normale, strong for Maximale. */
     private static Dereverb derev(float atten) {
         if (atten <= 12) return null;
-        Dereverb d = new Dereverb(atten >= 100 ? 1f : 0.7f);
-        d.rt60 = atten >= 100 ? 0.45f : 0.35f;
-        d.gMinDb = atten >= 100 ? -15f : -10f;
+        // gentle settings: removes the room without the "processed" sound
+        Dereverb d = new Dereverb(atten >= 100 ? 0.85f : 0.6f);
+        d.rt60 = atten >= 100 ? 0.3f : 0f;
+        d.gMinDb = -6f;
+        d.beta = 0.7f;
         return d;
     }
     private double decodedRms;
