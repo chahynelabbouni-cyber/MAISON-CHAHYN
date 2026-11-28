@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Son Pro</title>
+<style>
+:root{--bg:#f3f4f7;--card:#fff;--fg:#16181d;--mute:#5d6370;--acc:#3557e6;--ok:#1f8a4c;--line:#dde0e7}
+@media (prefers-color-scheme:dark){:root{--bg:#101217;--card:#1a1d24;--fg:#eceef3;--mute:#9aa1ae;--acc:#7d95ff;--ok:#4cc985;--line:#2a2e38;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 16px 48px}
+main{max-width:560px;margin:0 auto;display:grid;gap:16px}
+h1{font-size:26px;margin:0}
+p{margin:0;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+h2{font-size:18px;margin:0;display:flex;gap:10px;align-items:center}
+.n{width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}
+label{font-size:14px;color:var(--mute)}
+input[type=file]{width:100%;font-size:15px}
+button,a.btn{appearance:none;border:0;border-radius:10px;background:var(--acc);color:#fff;font:600 16px system-ui,sans-serif;padding:14px;text-align:center;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.45}
+a.ghost{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+.status{font-size:14px;color:var(--mute);min-height:1.5em}
+.status.ok{color:var(--ok);font-weight:600}
+progress{width:100%;height:8px}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Son Pro</h1><p>Améliore le son de tes vidéos avec Adobe Podcast (version gratuite), sans perdre la vidéo.</p></header>
+
+  <section>
+    <h2><span class="n">1</span>Extraire le son</h2>
+    <label for="vid">Choisis ta vidéo (Galerie)</label>
+    <input id="vid" type="file" accept="video/*">
+    <button id="b1" disabled>Extraire l'audio</button>
+    <progress id="p1" value="0" max="1" hidden></progress>
+    <div id="s1" class="status"></div>
+    <a id="dl1" class="btn" hidden>Télécharger l'audio (WAV)</a>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>Améliorer sur Adobe Podcast</h2>
+    <p>Envoie le fichier audio sur Enhance Speech (gratuit), puis télécharge le résultat.</p>
+    <a class="btn ghost" href="https://podcast.adobe.com/enhance" target="_blank" rel="noopener">Ouvrir Adobe Podcast</a>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>Remettre le son dans la vidéo</h2>
+    <label for="aud">Audio amélioré (fichier téléchargé d'Adobe)</label>
+    <input id="aud" type="file" accept="audio/*,.wav,.mp3">
+    <small id="vidnote">Vidéo : celle de l'étape 1. Sinon, choisis-la ci-dessous.</small>
+    <input id="vid2" type="file" accept="video/*">
+    <button id="b3" disabled>Créer la vidéo finale</button>
+    <progress id="p3" value="0" max="1" hidden></progress>
+    <div id="s3" class="status"></div>
+    <a id="dl3" class="btn" hidden>Enregistrer la vidéo</a>
+  </section>
+
+  <small>Tout se passe sur ton téléphone : rien n'est envoyé ailleurs qu'à Adobe à l'étape 2. L'image n'est pas réencodée, aucune perte de qualité vidéo.</small>
+</main>
+
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let video = null, audio = null;
+const base = f => (f.name.replace(/\.[^.]+$/, '') || 'video');
+
+async function engine(prog){
+  const ff = FFmpeg.createFFmpeg({
+    corePath: 'https://unpkg.com/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js',
+    mainName: 'main', log: false,
+    progress: ({ratio}) => { if (ratio >= 0 && ratio <= 1) prog.value = ratio; }
+  });
+  await ff.load();
+  return ff;
+}
+function busy(btn, prog, st, msg){ btn.disabled = true; prog.hidden = false; prog.value = 0; st.className = 'status'; st.textContent = msg; }
+function link(a, data, type, name){
+  if (a.href) URL.revokeObjectURL(a.href);
+  a.href = URL.createObjectURL(new Blob([data], {type})); a.download = name; a.hidden = false;
+}
+function refresh(){ $('b1').disabled = !video; $('b3').disabled = !(video && audio); }
+
+$('vid').onchange = e => { video = e.target.files[0] || null; $('dl1').hidden = true; refresh(); };
+$('vid2').onchange = e => { if (e.target.files[0]) video = e.target.files[0]; refresh(); };
+$('aud').onchange = e => { audio = e.target.files[0] || null; refresh(); };
+
+$('b1').onclick = async () => {
+  const st = $('s1'), p = $('p1');
+  busy($('b1'), p, st, 'Préparation… (la 1re fois peut prendre un moment)');
+  try {
+    const ff = await engine(p);
+    st.textContent = 'Extraction du son…';
+    ff.FS('writeFile', 'in', await FFmpeg.fetchFile(video));
+    await ff.run('-i', 'in', '-vn', '-ac', '2', '-ar', '48000', '-c:a', 'pcm_s16le', 'out.wav');
+    const out = ff.FS('readFile', 'out.wav');
+    ff.exit();
+    link($('dl1'), out.buffer, 'audio/wav', base(video) + '-audio.wav');
+    st.className = 'status ok'; st.textContent = 'Audio prêt. Télécharge-le puis passe à l\'étape 2.';
+  } catch (err) { st.textContent = 'Échec : ' + (err.message || err) + '. Vidéo trop lourde ? Essaie une vidéo plus courte ou en 1080p.'; }
+  p.hidden = true; refresh();
+};
+
+$('b3').onclick = async () => {
+  const st = $('s3'), p = $('p3');
+  busy($('b3'), p, st, 'Préparation…');
+  try {
+    const ff = await engine(p);
+    st.textContent = 'Assemblage de la vidéo…';
+    ff.FS('writeFile', 'v', await FFmpeg.fetchFile(video));
+    ff.FS('writeFile', 'a', await FFmpeg.fetchFile(audio));
+    await ff.run('-i', 'v', '-i', 'a', '-map', '0:v:0', '-map', '1:a:0',
+      '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-shortest', 'out.mp4');
+    const out = ff.FS('readFile', 'out.mp4');
+    ff.exit();
+    link($('dl3'), out.buffer, 'video/mp4', base(video) + '-son-pro.mp4');
+    st.className = 'status ok'; st.textContent = 'Vidéo prête ! Enregistre-la, elle apparaîtra dans ta Galerie (dossier Téléchargements).';
+  } catch (err) { st.textContent = 'Échec : ' + (err.message || err); }
+  p.hidden = true; refresh();
+};
+</script>
+</body>
+</html>
