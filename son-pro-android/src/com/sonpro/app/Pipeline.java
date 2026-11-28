@@ -56,7 +56,7 @@ final class Pipeline {
             long samples = info[0];
             if (samples == 0) throw new Exception("Cette vidéo n'a pas de son.");
             if (decodedRms < 1e-6) throw new Exception("Le son de la vidéo n'a pas pu être lu (silence complet après décodage).");
-            progress.update(15, "Nettoyage de la voix…");
+            progress.update(15, "Écho + bruit + voix studio…");
             float pre = (float) Math.max(1.0, Math.min(Math.pow(10, 40 / 20.0), Math.pow(10, -24 / 20.0) / Math.max(decodedRms, 1e-9)));
             progress.log(String.format(java.util.Locale.US, "pre-gain before AI %+.1f dB", 20 * Math.log10(pre)));
             enhance(raw, clean, samples, pre, attenDb);
@@ -197,7 +197,7 @@ final class Pipeline {
         try (Enhancer en = new Enhancer(asset("enc.onnx"), asset("erb_dec.onnx"), asset("df_dec.onnx"), atten);
              final RandomAccessFile ra = new RandomAccessFile(in, "r");
              final BufferedOutputStream os = new BufferedOutputStream(new FileOutputStream(out), 1 << 20)) {
-            stats = Chunker.run(en, new Chunker.Source() {
+            stats = Chunker.run(en, derev(atten), new Chunker.Source() {
                 @Override public float[] read(long start, int n) throws Exception { return Pipeline.read(ra, start, n); }
             }, new Chunker.Sink() {
                 @Override public void write(float[] x) throws Exception {
@@ -206,13 +206,22 @@ final class Pipeline {
                     os.write(bb.array());
                 }
             }, total, pre, new Chunker.Step() {
-                @Override public void done(long p, long t) throws Exception { check(); progress.update(15 + (int) (70 * p / t), "Nettoyage de la voix…"); }
+                @Override public void done(long p, long t) throws Exception { check(); progress.update(15 + (int) (70 * p / t), "Écho + bruit + voix studio…"); }
             });
             gain = stats.gain;
             os.flush();
         }
     }
     private float gain = 1f;
+
+    /** Room-echo removal, by strength: off for Légère, moderate for Normale, strong for Maximale. */
+    private static Dereverb derev(float atten) {
+        if (atten <= 12) return null;
+        Dereverb d = new Dereverb(atten >= 100 ? 1f : 0.7f);
+        d.rt60 = atten >= 100 ? 0.45f : 0.35f;
+        d.gMinDb = atten >= 100 ? -15f : -10f;
+        return d;
+    }
     private double decodedRms;
     private Chunker.Stats stats;
 

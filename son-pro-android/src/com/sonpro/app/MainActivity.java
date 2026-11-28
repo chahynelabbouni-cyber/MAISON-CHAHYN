@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         l.addView(label("Force du nettoyage"));
         final SharedPreferences sp = getSharedPreferences("sonpro", MODE_PRIVATE);
         RadioGroup rg = new RadioGroup(this); rg.setOrientation(RadioGroup.VERTICAL);
-        String[] opts = {"Légère — garde l'ambiance, enlève le gros du bruit", "Normale — voix claire, fond très discret (conseillé)", "Maximale — voix seule, comme en studio"};
+        String[] opts = {"Légère — garde l'ambiance, enlève le gros du bruit", "Normale — voix claire, moins d'écho, fond discret (conseillé)", "Maximale — voix seule, sans écho de pièce, effet studio"};
         for (int i = 0; i < 3; i++) {
             RadioButton r = new RadioButton(this); r.setId(100 + i); r.setText(opts[i]); r.setTextColor(FG); r.setTextSize(15);
             r.setButtonTintList(android.content.res.ColorStateList.valueOf(ACC)); r.setPadding(px(6), px(8), 0, px(8));

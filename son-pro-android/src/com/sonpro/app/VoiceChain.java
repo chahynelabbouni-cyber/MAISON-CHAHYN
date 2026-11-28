@@ -11,11 +11,13 @@ final class VoiceChain {
 
     VoiceChain(int sr) {
         eq = new Biquad[]{
-                Biquad.highPass(sr, 80, 0.707),
-                Biquad.highPass(sr, 80, 0.707),          // 24 dB/oct below 80 Hz
-                Biquad.peak(sr, 300, 1.0, -2.0),         // less boomy / boxy
-                Biquad.peak(sr, 3500, 0.9, 3.0),         // presence, intelligibility
-                Biquad.highShelf(sr, 10000, 0.7, 2.0),   // air
+                Biquad.highPass(sr, 75, 0.707),
+                Biquad.highPass(sr, 75, 0.707),          // 24 dB/oct below 75 Hz: rumble, handling
+                Biquad.lowShelf(sr, 150, 0.7, 2.5),      // warmth, "close to the mic"
+                Biquad.peak(sr, 380, 1.2, -3.0),         // less boxy / room
+                Biquad.peak(sr, 3200, 0.9, 3.0),         // presence, intelligibility
+                Biquad.peak(sr, 6800, 3.0, -1.5),        // tame harsh "s"
+                Biquad.highShelf(sr, 11000, 0.7, 2.5),   // air
         };
         att = Math.exp(-1.0 / (0.005 * sr));
         rel = Math.exp(-1.0 / (0.120 * sr));
@@ -49,6 +51,11 @@ final class VoiceChain {
         static Biquad peak(int sr, double f, double q, double db) {
             double A = Math.pow(10, db / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w), a = Math.sin(w) / (2 * q);
             return new Biquad(1 + a * A, -2 * c, 1 - a * A, 1 + a / A, -2 * c, 1 - a / A);
+        }
+        static Biquad lowShelf(int sr, double f, double q, double db) {
+            double A = Math.pow(10, db / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w), s = Math.sin(w), a = s / (2 * q), r = 2 * Math.sqrt(A) * a;
+            return new Biquad(A * ((A + 1) - (A - 1) * c + r), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - r),
+                    (A + 1) + (A - 1) * c + r, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - r);
         }
         static Biquad highShelf(int sr, double f, double q, double db) {
             double A = Math.pow(10, db / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w), s = Math.sin(w), a = s / (2 * q), r = 2 * Math.sqrt(A) * a;
