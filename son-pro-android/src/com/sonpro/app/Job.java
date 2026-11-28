@@ -59,5 +59,5 @@ final class Job implements Pipeline.Progress {
     @Override public synchronized void log(String line) {
         log.append(new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date())).append("  ").append(line).append('\n');
     }
-    synchronized String report() { return "Son Pro 1.2 — rapport\n" + log; }
+    synchronized String report() { return "Son Pro 1.3 — rapport\n" + log; }
 }

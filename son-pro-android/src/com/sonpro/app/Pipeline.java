@@ -57,7 +57,14 @@ final class Pipeline {
             if (samples == 0) throw new Exception("Cette vidéo n'a pas de son.");
             if (decodedRms < 1e-6) throw new Exception("Le son de la vidéo n'a pas pu être lu (silence complet après décodage).");
             progress.update(15, "Nettoyage de la voix…");
-            enhance(raw, clean, samples);
+            float pre = (float) Math.max(1.0, Math.min(Math.pow(10, 40 / 20.0), Math.pow(10, -24 / 20.0) / Math.max(decodedRms, 1e-9)));
+            progress.log(String.format(java.util.Locale.US, "pre-gain before AI %+.1f dB", 20 * Math.log10(pre)));
+            enhance(raw, clean, samples, pre, attenDb);
+            if (stats.outRms < stats.inRms * 0.1 && attenDb > 12) { // most of the sound removed: no clear voice, keep more ambience
+                progress.log("little voice detected, redoing with light strength");
+                progress.update(15, "Nouvel essai, réglage plus doux…");
+                enhance(raw, clean, samples, pre, 12f);
+            }
             progress.log(String.format(java.util.Locale.US, "level in %.1f dBFS, after AI+voice %.1f dBFS, make-up gain %+.1f dB",
                     20 * Math.log10(stats.inRms + 1e-12), 20 * Math.log10(stats.outRms + 1e-12), 20 * Math.log10(stats.gain)));
             if (stats.outRms * stats.gain < stats.inRms * 0.03) // > 30 dB quieter than the original: something is wrong, never save a mute video
@@ -186,8 +193,8 @@ final class Pipeline {
 
     // ---------- 2. enhance in overlapping chunks ----------
 
-    private void enhance(File in, File out, final long total) throws Exception {
-        try (Enhancer en = new Enhancer(asset("enc.onnx"), asset("erb_dec.onnx"), asset("df_dec.onnx"), attenDb);
+    private void enhance(File in, File out, final long total, final float pre, float atten) throws Exception {
+        try (Enhancer en = new Enhancer(asset("enc.onnx"), asset("erb_dec.onnx"), asset("df_dec.onnx"), atten);
              final RandomAccessFile ra = new RandomAccessFile(in, "r");
              final BufferedOutputStream os = new BufferedOutputStream(new FileOutputStream(out), 1 << 20)) {
             stats = Chunker.run(en, new Chunker.Source() {
@@ -198,7 +205,7 @@ final class Pipeline {
                     for (float v : x) bb.putFloat(v);
                     os.write(bb.array());
                 }
-            }, total, new Chunker.Step() {
+            }, total, pre, new Chunker.Step() {
                 @Override public void done(long p, long t) throws Exception { check(); progress.update(15 + (int) (70 * p / t), "Nettoyage de la voix…"); }
             });
             gain = stats.gain;

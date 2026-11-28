@@ -11,7 +11,7 @@ final class Chunker {
     static final class Stats { float gain = 1f; double inRms, outRms; }
 
     /** Enhances, polishes the voice, and returns stats incl. the make-up gain (speech to about -18 dBFS RMS, max +18 dB). */
-    static Stats run(Enhancer en, Source src, Sink sink, long total, Step step) throws Exception {
+    static Stats run(Enhancer en, Source src, Sink sink, long total, float preGain, Step step) throws Exception {
         float[] tail = null;
         double speechPow = 0; long speechN = 0;
         double inPow = 0, outPow = 0;
@@ -20,6 +20,8 @@ final class Chunker {
             long e = Math.min(total, s + CHUNK);
             long a = Math.max(0, s - PRE), b = Math.min(total, e + POST);
             float[] x = src.read(a, (int) (b - a));
+            // the AI only works on normal levels: very quiet recordings would be erased entirely
+            if (preGain != 1f) for (int i = 0; i < x.length; i++) x[i] *= preGain;
             float[] y = en.process(x);
             int off = (int) (s - a), n = (int) (e - s);
             for (int i = 0; i < n; i++) inPow += (double) x[off + i] * x[off + i];
