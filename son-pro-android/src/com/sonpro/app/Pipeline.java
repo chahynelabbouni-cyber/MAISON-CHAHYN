@@ -37,12 +37,15 @@ import java.util.regex.Pattern;
  * so any video size works (8K, long recordings). The picture is copied untouched (no re-encode).
  */
 final class Pipeline {
-    interface Progress { void update(int percent, String step); }
+    interface Progress { void update(int percent, String step); boolean cancelled(); void log(String line); }
+    static final class Cancelled extends Exception { Cancelled() { super("Annulé"); } }
 
     private final Context ctx;
     private final Progress progress;
 
-    Pipeline(Context ctx, Progress progress) { this.ctx = ctx; this.progress = progress; }
+    private final float attenDb;
+    Pipeline(Context ctx, Progress progress, float attenDb) { this.ctx = ctx; this.progress = progress; this.attenDb = attenDb; }
+    private void check() throws Cancelled { if (progress.cancelled()) throw new Cancelled(); }
 
     /** Returns the Uri of the new video in the Gallery. */
     Uri run(Uri src) throws Exception {
@@ -53,8 +56,13 @@ final class Pipeline {
             long[] info = decodeAudio(src, raw);           // {samples, startUs}
             long samples = info[0];
             if (samples == 0) throw new Exception("Cette vidéo n'a pas de son.");
+            if (decodedRms < 1e-6) throw new Exception("Le son de la vidéo n'a pas pu être lu (silence complet après décodage).");
             progress.update(15, "Nettoyage de la voix…");
             enhance(raw, clean, samples);
+            progress.log(String.format(java.util.Locale.US, "level in %.1f dBFS, after AI+voice %.1f dBFS, make-up gain %+.1f dB",
+                    20 * Math.log10(stats.inRms + 1e-12), 20 * Math.log10(stats.outRms + 1e-12), 20 * Math.log10(stats.gain)));
+            if (stats.outRms * stats.gain < stats.inRms * 0.03) // > 30 dB quieter than the original: something is wrong, never save a mute video
+                throw new Exception("Le résultat serait presque muet : vidéo non enregistrée. Il n'y a peut-être pas de voix dans cette vidéo. Essaie la force « Légère ».");
             progress.update(85, "Création de la vidéo…");
             return mux(src, clean, samples, info[1]);
         } finally {
@@ -73,7 +81,8 @@ final class Pipeline {
             String mime = f.getString(MediaFormat.KEY_MIME);
             if (mime != null && mime.startsWith("audio/")) { track = i; fmt = f; break; }
         }
-        if (track < 0) { ex.release(); return new long[]{0, 0}; }
+        if (track < 0) { ex.release(); progress.log("no audio track"); return new long[]{0, 0}; }
+        progress.log("audio track: " + fmt);
         ex.selectTrack(track);
         long durUs = fmt.containsKey(MediaFormat.KEY_DURATION) ? fmt.getLong(MediaFormat.KEY_DURATION) : 0;
         MediaCodec dec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME));
@@ -82,12 +91,13 @@ final class Pipeline {
         int rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE), ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
         int enc = 2; // AudioFormat.ENCODING_PCM_16BIT
         Resampler rs = null;
-        long count = 0, startUs = -1;
+        long count = 0, startUs = -1; double sumSq = 0;
         MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
         boolean inDone = false, outDone = false;
         ByteBuffer fb = ByteBuffer.allocate(4 * 8192).order(ByteOrder.LITTLE_ENDIAN);
         try (BufferedOutputStream os = new BufferedOutputStream(new FileOutputStream(out), 1 << 20)) {
             while (!outDone) {
+                check();
                 if (!inDone) {
                     int ii = dec.dequeueInputBuffer(10000);
                     if (ii >= 0) {
@@ -107,6 +117,7 @@ final class Pipeline {
                     rate = of.getInteger(MediaFormat.KEY_SAMPLE_RATE);
                     ch = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
                     if (of.containsKey("pcm-encoding")) enc = of.getInteger("pcm-encoding");
+                    progress.log("decoder output: " + of);
                 } else if (oi >= 0) {
                     if (rs == null) rs = new Resampler(rate, Enhancer.SR);
                     ByteBuffer b = dec.getOutputBuffer(oi);
@@ -122,7 +133,7 @@ final class Pipeline {
                     }
                     dec.releaseOutputBuffer(oi, false);
                     float[] r = rs.push(mono);
-                    for (float v : r) {
+                    for (float v : r) { sumSq += (double) v * v;
                         fb.putFloat(v);
                         if (!fb.hasRemaining()) { os.write(fb.array(), 0, fb.position()); fb.clear(); }
                     }
@@ -135,6 +146,9 @@ final class Pipeline {
         } finally {
             dec.stop(); dec.release(); ex.release();
         }
+        decodedRms = Math.sqrt(sumSq / Math.max(1, count));
+        progress.log(String.format(java.util.Locale.US, "decoded %d samples (%.1f s) at %d Hz x%d ch, enc %d, rms %.1f dBFS",
+                count, count / 48000.0, rate, ch, enc, 20 * Math.log10(decodedRms + 1e-12)));
         return new long[]{count, Math.max(0, startUs)};
     }
 
@@ -174,10 +188,10 @@ final class Pipeline {
     // ---------- 2. enhance in overlapping chunks ----------
 
     private void enhance(File in, File out, final long total) throws Exception {
-        try (Enhancer en = new Enhancer(asset("enc.onnx"), asset("erb_dec.onnx"), asset("df_dec.onnx"), 36f);
+        try (Enhancer en = new Enhancer(asset("enc.onnx"), asset("erb_dec.onnx"), asset("df_dec.onnx"), attenDb);
              final RandomAccessFile ra = new RandomAccessFile(in, "r");
              final BufferedOutputStream os = new BufferedOutputStream(new FileOutputStream(out), 1 << 20)) {
-            gain = Chunker.run(en, new Chunker.Source() {
+            stats = Chunker.run(en, new Chunker.Source() {
                 @Override public float[] read(long start, int n) throws Exception { return Pipeline.read(ra, start, n); }
             }, new Chunker.Sink() {
                 @Override public void write(float[] x) throws Exception {
@@ -186,12 +200,15 @@ final class Pipeline {
                     os.write(bb.array());
                 }
             }, total, new Chunker.Step() {
-                @Override public void done(long p, long t) { progress.update(15 + (int) (70 * p / t), "Nettoyage de la voix…"); }
+                @Override public void done(long p, long t) throws Exception { check(); progress.update(15 + (int) (70 * p / t), "Nettoyage de la voix…"); }
             });
+            gain = stats.gain;
             os.flush();
         }
     }
     private float gain = 1f;
+    private double decodedRms;
+    private Chunker.Stats stats;
 
     private static float[] read(RandomAccessFile ra, long start, int n) throws Exception {
         byte[] b = new byte[n * 4];
@@ -232,6 +249,7 @@ final class Pipeline {
             long fed = 0; boolean inDone = false, outDone = false;
             byte[] fbuf = new byte[4];
             while (!outDone) {
+                check();
                 if (!inDone) {
                     int ii = enc.dequeueInputBuffer(10000);
                     if (ii >= 0) {
@@ -266,6 +284,7 @@ final class Pipeline {
             }
         } finally { enc.stop(); enc.release(); }
         byte[] aData = aac.toByteArray();
+        progress.log("aac: " + aSamples.size() + " frames, " + aData.length + " bytes, format " + aOut);
 
         // b) new entry in the Gallery
         ContentResolver cr = ctx.getContentResolver();
@@ -315,6 +334,7 @@ final class Pipeline {
                 // interleave video and audio by timestamp so the file plays smoothly everywhere
                 int ai = 0;
                 while (true) {
+                    check();
                     int n = ex.readSampleData(buf, 0);
                     if (n < 0) break;
                     long t = ex.getSampleTime();

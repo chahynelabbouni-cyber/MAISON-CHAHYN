@@ -4,19 +4,25 @@ package com.sonpro.app;
 final class Chunker {
     interface Source { float[] read(long start, int n) throws Exception; }
     interface Sink { void write(float[] x) throws Exception; }
-    interface Step { void done(long processed, long total); }
+    interface Step { void done(long processed, long total) throws Exception; }
 
     static final int CHUNK = 20 * Enhancer.SR, PRE = 2 * Enhancer.SR, POST = Enhancer.SR, XF = 960;
 
-    /** Returns the make-up gain that brings speech to about -18 dBFS RMS (max +15 dB). */
-    static float run(Enhancer en, Source src, Sink sink, long total, Step step) throws Exception {
+    static final class Stats { float gain = 1f; double inRms, outRms; }
+
+    /** Enhances, polishes the voice, and returns stats incl. the make-up gain (speech to about -18 dBFS RMS, max +18 dB). */
+    static Stats run(Enhancer en, Source src, Sink sink, long total, Step step) throws Exception {
         float[] tail = null;
         double speechPow = 0; long speechN = 0;
+        double inPow = 0, outPow = 0;
+        VoiceChain vc = new VoiceChain(Enhancer.SR);
         for (long s = 0; s < total; s += CHUNK) {
             long e = Math.min(total, s + CHUNK);
             long a = Math.max(0, s - PRE), b = Math.min(total, e + POST);
-            float[] y = en.process(src.read(a, (int) (b - a)));
+            float[] x = src.read(a, (int) (b - a));
+            float[] y = en.process(x);
             int off = (int) (s - a), n = (int) (e - s);
+            for (int i = 0; i < n; i++) inPow += (double) x[off + i] * x[off + i];
             float[] core = new float[n];
             System.arraycopy(y, off, core, 0, n);
             if (tail != null) {
@@ -27,6 +33,8 @@ final class Chunker {
             }
             tail = null;
             if (e < total && off + n + XF <= y.length) { tail = new float[XF]; System.arraycopy(y, off + n, tail, 0, XF); }
+            vc.process(core);
+            for (float v : core) outPow += (double) v * v;
             sink.write(core);
             for (int i = 0; i + 480 <= n; i += 480) {
                 double p = 0;
@@ -36,7 +44,11 @@ final class Chunker {
             }
             step.done(e, total);
         }
+        Stats st = new Stats();
         double rms = speechN > 0 ? Math.sqrt(speechPow / speechN) : 0;
-        return rms > 0 ? (float) Math.min(Math.pow(10, 15 / 20.0), Math.pow(10, -18 / 20.0) / rms) : 1f;
+        st.gain = rms > 0 ? (float) Math.min(Math.pow(10, 18 / 20.0), Math.pow(10, -18 / 20.0) / rms) : 1f;
+        st.inRms = Math.sqrt(inPow / Math.max(1, total));
+        st.outRms = Math.sqrt(outPow / Math.max(1, total));
+        return st;
     }
 }
