@@ -1,0 +1,38 @@
+name: Turbo S26 (APK)
+
+on:
+  push:
+    paths: ["turbo-s26/**", ".github/workflows/turbo-s26.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: turbo-s26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compiler
+        run: |
+          chmod +x gradlew
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../TurboS26.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: turbo-s26
+          name: Turbo S26
+          prerelease: true
+          make_latest: false
+          files: TurboS26.apk
+          body: Télécharge TurboS26.apk depuis ton Galaxy et installe-le.

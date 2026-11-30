@@ -2,6 +2,7 @@ name: Construire l'APK
 
 on:
   push:
+    paths-ignore: ["turbo-s26/**", ".github/workflows/turbo-s26.yml"]
   workflow_dispatch:
 
 permissions:
