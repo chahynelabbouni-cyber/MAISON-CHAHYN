@@ -129,6 +129,20 @@ object StorageTools {
 
     fun appDetailsIntent(pkg: String) =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** Ouvre un écran de réglages, avec des solutions de repli si Samsung refuse le premier. */
+    fun open(ctx: Context, vararg intents: Intent) {
+        for (i in intents) {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { ctx.startActivity(i) }.isSuccess) return
+        }
+        runCatching { ctx.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    fun openAppSettings(ctx: Context, pkg: String) = open(
+        ctx, appDetailsIntent(pkg), Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+    )
 
     @Suppress("DEPRECATION")
     fun uninstallIntent(pkg: String) =

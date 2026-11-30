@@ -101,11 +101,11 @@ fun EspaceScreen() {
     }
 
     // Recharge les applis au retour (après une désinstallation, un vidage de cache…)
-    LaunchedEffect(tick, hasUsage) { if (hasUsage && apps != null) apps = withContext(Dispatchers.IO) { StorageTools.loadApps(ctx) } }
+    LaunchedEffect(tick, hasUsage) { if (apps != null) apps = withContext(Dispatchers.IO) { StorageTools.loadApps(ctx) } }
 
     val clearCache = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         ctx.toast(if (it.resultCode == android.app.Activity.RESULT_OK) "Cache de toutes les applis vidé ✅" else "Vidage annulé")
-        if (hasUsage) loadApps()
+        loadApps()
     }
 
     ScreenColumn("Chahyn Espace", "Libère de la place sans perdre tes comptes ni tes données.") {
@@ -129,24 +129,36 @@ fun EspaceScreen() {
             }
             busy?.let { Text(it, color = IosOrange, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             PrimaryButton("🔍 Analyse complète", enabled = busy == null) {
-                if (hasUsage) loadApps()
-                if (hasFiles) scanFiles()
-                if (!hasUsage || !hasFiles) ctx.toast("Autorise d'abord les accès ci-dessous")
+                loadApps()
+                if (hasFiles) scanFiles() else ctx.toast("Autorise « Accès à tous les fichiers » pour analyser les fichiers")
             }
         }
 
         // ---------- Autorisations ----------
-        if (!hasUsage || !hasFiles) {
-            GlassCard(title = "Autorisations", icon = Icons.Rounded.Lock, iconColor = IosOrange) {
-                BodyText("Tout reste sur ton téléphone : rien n'est envoyé sur Internet.")
-                if (!hasUsage) ActionRow(Icons.Rounded.Apps, IosIndigo, "Accès à l'utilisation",
-                    "Pour voir la taille de chaque appli et quand tu l'as ouverte pour la dernière fois", false) {
-                    runCatching { ctx.startActivity(StorageTools.usageAccessIntent(ctx)) }
-                        .onFailure { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+        if (!hasUsage) {
+            GlassCard(title = "Débloquer l'accès à l'utilisation", icon = Icons.Rounded.Lock, iconColor = IosOrange) {
+                BodyText("Android bloque cette autorisation pour les applis installées hors Play Store (« paramètres restreints »). Pour la débloquer (une seule fois) :")
+                Text(
+                    "1. Touche le bouton ci-dessous (fiche de Chahyn Espace)\n" +
+                        "2. En haut à droite, touche ⋮\n" +
+                        "3. Choisis « Autoriser les paramètres restreints » et confirme avec ton code/empreinte\n" +
+                        "4. Reviens ici et touche « Accès à l'utilisation »",
+                    color = Color.White, fontSize = 14.sp, lineHeight = 21.sp
+                )
+                BodyText("Si tu ne vois pas ⋮ : essaie d'abord d'activer l'accès une fois (le message « accès refusé » doit apparaître), puis reviens sur la fiche.")
+                PrimaryButton("1 · Ouvrir la fiche de l'appli") { StorageTools.openAppSettings(ctx, ctx.packageName) }
+                SecondaryButton("2 · Accès à l'utilisation", Modifier.fillMaxWidth()) {
+                    StorageTools.open(ctx, StorageTools.usageAccessIntent(ctx), android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 }
-                if (!hasFiles) ActionRow(Icons.Rounded.FolderOff, IosPink, "Accès à tous les fichiers",
+                BodyText("Sans cette autorisation, la liste des applis fonctionne quand même (désinstaller, archiver, vider le cache) mais sans les tailles ni la date d'utilisation.")
+            }
+        }
+        if (!hasFiles) {
+            GlassCard(title = "Accès aux fichiers", icon = Icons.Rounded.FolderOff, iconColor = IosPink) {
+                ActionRow(Icons.Rounded.FolderOff, IosPink, "Accès à tous les fichiers",
                     "Pour trouver les fichiers cachés et vider le cache de toutes les applis", false) {
-                    ctx.startActivity(StorageTools.allFilesIntent(ctx))
+                    StorageTools.open(ctx, StorageTools.allFilesIntent(ctx),
+                        android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
                 }
             }
         }
@@ -160,7 +172,7 @@ fun EspaceScreen() {
             )
             val intent = StorageTools.clearAllCacheIntent()
             PrimaryButton("🧹 Tout vider en 1 clic", enabled = intent != null) {
-                if (!hasFiles) { ctx.toast("Autorise « Accès à tous les fichiers » d'abord"); ctx.startActivity(StorageTools.allFilesIntent(ctx)) }
+                if (!hasFiles) { ctx.toast("Autorise « Accès à tous les fichiers » d'abord"); StorageTools.open(ctx, StorageTools.allFilesIntent(ctx)) }
                 else runCatching { clearCache.launch(intent!!) }.onFailure { ctx.toast("Non disponible sur cet appareil") }
             }
         }
@@ -289,16 +301,16 @@ private fun AppsCard(ctx: Context, hasUsage: Boolean, apps: List<AppInfo>?, enab
     }
 
     GlassCard(title = "Applications", icon = Icons.Rounded.Apps, iconColor = IosIndigo) {
-        if (!hasUsage) { BodyText("Autorise « Accès à l'utilisation » pour analyser tes applis."); return@GlassCard }
+        if (!hasUsage) BodyText("⚠️ Sans « Accès à l'utilisation » : tailles et dates inconnues (voir la carte de déblocage plus haut). Tu peux quand même agir sur chaque appli.")
         if (apps == null) { SecondaryButton("Analyser les applis", Modifier.fillMaxWidth(), enabled = enabled) { reload() }; return@GlassCard }
 
-        val unused = apps.filter { !it.system && it.idleDays() >= 30 }
+        val unused = if (hasUsage) apps.filter { !it.system && it.idleDays() >= 30 } else emptyList()
         BodyText("${unused.size} appli(s) pas ouvertes depuis plus de 30 jours (${ctx.size(unused.sumOf { it.total })}).")
         Chips(listOf("idle" to "Peu utilisées", "size" to "Plus lourdes", "cache" to "Plus de cache"), sort) { sort = it }
         SettingSwitch("Afficher les applis système", "Elles ne peuvent pas être désinstallées, mais leur cache peut être vidé", showSystem) { showSystem = it }
 
         val list = apps.filter { showSystem || !it.system }.let { l ->
-            when (sort) {
+            if (!hasUsage) l.sortedBy { it.label.lowercase() } else when (sort) {
                 "size" -> l.sortedByDescending { it.total }
                 "cache" -> l.sortedByDescending { it.cacheBytes }
                 else -> l.sortedWith(compareByDescending<AppInfo> { it.idleDays() }.thenByDescending { it.total })
@@ -331,10 +343,10 @@ private fun AppsCard(ctx: Context, hasUsage: Boolean, apps: List<AppInfo>?, enab
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(a.label, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${idleLabel(a)} · cache ${ctx.size(a.cacheBytes)}",
-                        color = if (a.idleDays() >= 30 && !a.system) IosOrange else TextDim, fontSize = 12.sp)
+                    Text(if (hasUsage) "${idleLabel(a)} · cache ${ctx.size(a.cacheBytes)}" else "Touche pour les options",
+                        color = if (hasUsage && a.idleDays() >= 30 && !a.system) IosOrange else TextDim, fontSize = 12.sp)
                 }
-                Text(ctx.size(a.total), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                if (hasUsage) Text(ctx.size(a.total), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -345,7 +357,7 @@ private fun AppsCard(ctx: Context, hasUsage: Boolean, apps: List<AppInfo>?, enab
             title = { Text(a.label) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Appli : ${ctx.size(a.appBytes)}\nDonnées : ${ctx.size(a.dataBytes)}\nCache : ${ctx.size(a.cacheBytes)}\n${idleLabel(a).replaceFirstChar { it.uppercase() }}" +
+                    if (hasUsage) Text("Appli : ${ctx.size(a.appBytes)}\nDonnées : ${ctx.size(a.dataBytes)}\nCache : ${ctx.size(a.cacheBytes)}\n${idleLabel(a).replaceFirstChar { it.uppercase() }}" +
                         if (a.fgLast30d > 0) " · ${a.fgLast30d / 60000} min sur 30 j" else "")
                     Text("• Vider le cache : ouvre la fiche → Stockage → « Vider le cache ». Ne touche PAS « Effacer les données » si tu veux rester connecté.", fontSize = 13.sp)
                     if (StorageTools.canArchive() && !a.system) Text("• Archiver : retire l'appli mais garde ton compte et tes données. Elle se réinstalle d'un appui sur son icône.", fontSize = 13.sp)
@@ -353,7 +365,7 @@ private fun AppsCard(ctx: Context, hasUsage: Boolean, apps: List<AppInfo>?, enab
             },
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
-                    TextButton(onClick = { menuFor = null; ctx.startActivity(StorageTools.appDetailsIntent(a.pkg)) }) { Text("Vider le cache") }
+                    TextButton(onClick = { menuFor = null; StorageTools.openAppSettings(ctx, a.pkg) }) { Text("Vider le cache") }
                     if (StorageTools.canArchive() && !a.system)
                         TextButton(onClick = { menuFor = null; StorageTools.requestArchive(ctx, a.pkg) }) { Text("Archiver (garde le compte)") }
                     if (!a.system)
