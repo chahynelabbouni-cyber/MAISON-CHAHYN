@@ -27,7 +27,7 @@ jobs:
           chmod +x gradlew
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew :app:assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk MaisonChahyn.apk
       - uses: actions/upload-artifact@v4
         with:
