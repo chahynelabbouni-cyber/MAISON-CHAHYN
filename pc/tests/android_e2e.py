@@ -130,16 +130,13 @@ try:
     adb("shell", "input", "text", "bonjour")
     expect("ACTION text")
     shot("6-clavier")
-    adb("shell", "input", "keyevent", "4")
-    time.sleep(2)
-    if not find("Contrôle"):
-        tap("Clavier")
     # Retour d'arrière-plan : l'image doit revenir
     adb("shell", "input", "keyevent", "3")
     time.sleep(2)
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
     time.sleep(4)
     shot("7-retour")
+    tap("Clavier")  # referme aussi le clavier du téléphone
     tap("Contrôle")
     shot("8-controle")
     tap("Copier")

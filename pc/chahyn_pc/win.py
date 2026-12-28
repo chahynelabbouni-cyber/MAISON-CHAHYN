@@ -375,7 +375,7 @@ def autostart_get() -> bool:
 
 def autostart_set(on: bool):
     import winreg
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
         if on:
             winreg.SetValueEx(k, "ChahynPC", 0, winreg.REG_SZ, f'"{sys.executable}" --hidden')
         else:
