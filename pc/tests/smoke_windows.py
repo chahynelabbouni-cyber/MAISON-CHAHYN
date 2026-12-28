@@ -1,11 +1,15 @@
 """Vérifie les vraies fonctions Windows, puis le vrai ChahynPC.exe. Lancé par la CI."""
+import base64
+import faulthandler
 import http.client
+import io
 import ssl
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+faulthandler.dump_traceback_later(150, exit=True)  # un blocage doit se voir tout de suite
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from chahyn_pc import win  # noqa: E402
 from chahyn_pc.config import default_dir  # noqa: E402
@@ -56,7 +60,7 @@ assert "ok" in entry.get()
 root.destroy()
 
 if len(sys.argv) > 1:
-    subprocess.Popen([sys.argv[1]])
+    subprocess.Popen([sys.argv[1]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     ctx = ssl._create_unverified_context()
     for _ in range(60):
         time.sleep(1)
@@ -72,5 +76,10 @@ if len(sys.argv) > 1:
     assert (default_dir() / "ChahynPC.exe").exists() and win.autostart_get()
     time.sleep(3)
     from PIL import ImageGrab
-    ImageGrab.grab().save("fenetre-pc.png")
+    img = ImageGrab.grab().convert("RGB")
+    img.save("fenetre-pc.png")
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=60)
+    print("IMAGE", base64.b64encode(buf.getvalue()).decode())
+    subprocess.run(["taskkill", "/f", "/im", "ChahynPC.exe"], capture_output=True)
 print("TOUT EST OK")

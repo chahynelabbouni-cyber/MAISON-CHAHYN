@@ -1,4 +1,6 @@
 """Pilote l'APK final dans un émulateur, relié au faux PC (--demo). Lancé par la CI."""
+import base64
+import io
 import os
 import re
 import subprocess
@@ -6,6 +8,8 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from PIL import Image
 
 OUT = Path("captures")
 OUT.mkdir(exist_ok=True)
@@ -51,6 +55,21 @@ def tap(text, tries=8):
     print([n.get("text") for n in nodes() if n.get("text")])
     print(adb("logcat", "-d", "-t", "150", "*:E"))
     sys.exit(f"Introuvable à l'écran : {text}")
+
+
+def sheet():
+    """Planche de toutes les captures, dans le journal de la CI."""
+    pics = [Image.open(p).convert("RGB") for p in sorted(OUT.glob("*.png"), key=lambda p: p.stat().st_mtime)]
+    for i in range(0, len(pics), 5):
+        row = [p.resize((round(p.width * 800 / p.height), 800)) for p in pics[i:i + 5]]
+        page = Image.new("RGB", (sum(p.width + 8 for p in row), 800), "gray")
+        x = 0
+        for p in row:
+            page.paste(p, (x, 0))
+            x += p.width + 8
+        buf = io.BytesIO()
+        page.save(buf, "JPEG", quality=70)
+        print("IMAGE", base64.b64encode(buf.getvalue()).decode(), flush=True)
 
 
 def log():
@@ -154,3 +173,4 @@ try:
     print("TOUT EST OK")
 finally:
     pc.kill()
+    sheet()
