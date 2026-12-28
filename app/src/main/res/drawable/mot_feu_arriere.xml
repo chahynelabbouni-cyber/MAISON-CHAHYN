@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La ligne lumineuse rouge, comme les feux de la voiture sur la plage -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:startColor="#FFFF2D55" android:centerColor="#FFFF5C7F" android:endColor="#00FF5C7F" />
+    <corners android:radius="2dp" />
+</shape>

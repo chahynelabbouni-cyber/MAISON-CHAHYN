@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/mot_widget_bg"
+    android:clipToOutline="true"
+    tools:targetApi="31">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/mot_coucher_soleil" />
+
+    <LinearLayout
+        android:id="@+id/mot_contenu"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="16dp">
+
+        <LinearLayout
+            android:id="@+id/mot_entete"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="@string/mot_titre"
+                android:textColor="#D9FFFFFF"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/mot_nature"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="adjectif"
+                android:textColor="#D9FFFFFF"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/mot_mot"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:autoSizeMaxTextSize="30sp"
+            android:autoSizeMinTextSize="16sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="sans-serif"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowColor="#66201638"
+            android:shadowDy="1"
+            android:shadowRadius="6"
+            android:text="Sublime"
+            android:textColor="#FFFFFFFF"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/mot_ligne"
+            android:layout_width="72dp"
+            android:layout_height="3dp"
+            android:layout_marginBottom="6dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/mot_feu_arriere" />
+
+        <TextView
+            android:id="@+id/mot_sens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:shadowColor="#80201638"
+            android:shadowDy="1"
+            android:shadowRadius="5"
+            android:text="D’une beauté qui élève et impressionne."
+            android:textColor="#FFFFFFFF"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/mot_exemple"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:shadowColor="#80201638"
+            android:shadowDy="1"
+            android:shadowRadius="5"
+            android:textColor="#E6FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="italic"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/mot_remplace"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/mot_pastille"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="4dp"
+            android:text="Au lieu de : trop beau, magnifique"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp" />
+    </LinearLayout>
+</FrameLayout>

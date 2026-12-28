@@ -5,4 +5,7 @@
     <string name="keyboard_name">Clavier Maison (iPhone)</string>
     <string name="keyboard_subtype">Français (AZERTY iPhone)</string>
     <string name="widget_name">Horloge en verre</string>
+    <string name="mot_widget_name">Mot du jour</string>
+    <string name="mot_titre">Mot du jour</string>
+    <string name="mot_description">Chaque jour, un mot soigné à utiliser à la place d\'un autre</string>
 </resources>

@@ -2,8 +2,8 @@ package com.maisonchahyn.app.ui.screens
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Dock
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Home
@@ -66,6 +67,7 @@ import com.maisonchahyn.app.launcher.StyledIcon
 import com.maisonchahyn.app.launcher.AppEntry
 import com.maisonchahyn.app.launcher.AppCustomizeDialog
 import com.maisonchahyn.app.launcher.LauncherActivity
+import com.maisonchahyn.app.mots.MotCard
 import com.maisonchahyn.app.system.SystemTools
 import com.maisonchahyn.app.toast
 import com.maisonchahyn.app.ui.Accent
@@ -84,6 +86,7 @@ import com.maisonchahyn.app.ui.SettingSlider
 import com.maisonchahyn.app.ui.SettingSwitch
 import com.maisonchahyn.app.ui.TextDim
 import com.maisonchahyn.app.widget.ClockWidget
+import com.maisonchahyn.app.widget.MotWidget
 
 val tintColors = listOf(
     0xFF0A84FF, 0xFF64D2FF, 0xFF30D158, 0xFFFFD60A, 0xFFFF9F0A, 0xFFFF375F, 0xFFBF5AF2, 0xFFFFFFFF
@@ -121,6 +124,12 @@ fun EcranScreen() {
                     }
                 }
             }
+        }
+
+        GlassCard(title = "Mot du jour", icon = Icons.Rounded.AutoStories, iconColor = IosPink) {
+            MotCard(avecExemple = true)
+            PrimaryButton("Ajouter le widget à l'écran d'accueil") { epinglerWidget(ctx, MotWidget::class.java) }
+            SettingSwitch("Sur l'écran d'accueil Maison", "Sous l'horloge, en haut de la 1re page", Prefs.lMot.value) { Prefs.lMot.value = it }
         }
 
         GlassCard(title = "Maison comme écran d'accueil", icon = Icons.Rounded.Home, iconColor = Accent) {
@@ -220,10 +229,7 @@ fun EcranScreen() {
         GlassCard(title = "Widget pour One UI Home", icon = Icons.Rounded.Widgets, iconColor = IosGreen) {
             BodyText("Tu préfères garder l'écran d'accueil Samsung ? Ajoute-y quand même l'horloge en verre de Maison.")
             SecondaryButton("Ajouter le widget horloge", Modifier.fillMaxWidth()) {
-                val mgr = AppWidgetManager.getInstance(ctx)
-                val ok = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && mgr.isRequestPinAppWidgetSupported &&
-                    mgr.requestPinAppWidget(ComponentName(ctx, ClockWidget::class.java), null, null)
-                if (!ok) ctx.toast("Appui long sur l'écran d'accueil Samsung → Widgets → Maison Chahyn")
+                epinglerWidget(ctx, ClockWidget::class.java)
             }
         }
         Box(
@@ -233,6 +239,12 @@ fun EcranScreen() {
                 .background(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.2f), Color.Transparent)))
         )
     }
+}
+
+private fun epinglerWidget(ctx: Context, widget: Class<*>) {
+    val mgr = AppWidgetManager.getInstance(ctx)
+    val ok = mgr.isRequestPinAppWidgetSupported && mgr.requestPinAppWidget(ComponentName(ctx, widget), null, null)
+    if (!ok) ctx.toast("Appui long sur l'écran d'accueil Samsung → Widgets → Maison Chahyn")
 }
 
 @Composable

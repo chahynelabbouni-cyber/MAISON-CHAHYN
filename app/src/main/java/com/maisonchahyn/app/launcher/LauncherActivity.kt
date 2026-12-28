@@ -108,6 +108,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.lifecycleScope
 import com.maisonchahyn.app.Prefs
+import com.maisonchahyn.app.mots.MotCard
 import com.maisonchahyn.app.system.SystemTools
 import com.maisonchahyn.app.toast
 import com.maisonchahyn.app.ui.Backdrop
@@ -274,8 +275,10 @@ fun LauncherScreen(homePressed: Int) {
             val usable = maxHeight - reserved
             val rows = max(1, (usable / cellH).toInt())
             val clockOn = Prefs.lClock.value
-            val clockRows = if (clockOn) ceil((170f + 12f) / cellH.value).toInt() else 0
-            val firstCap = max(cols, (rows - clockRows) * cols)
+            val motOn = Prefs.lMot.value
+            val widgets = (if (clockOn) 1 else 0) + (if (motOn) 1 else 0)
+            val widgetRows = ceil(widgets * (170f + 12f) / cellH.value).toInt()
+            val firstCap = max(cols, (rows - widgetRows) * cols)
             val perPage = rows * cols
             val pages = mutableListOf<List<AppEntry>>()
             if (gridApps.isEmpty()) pages.add(emptyList()) else {
@@ -331,7 +334,7 @@ fun LauncherScreen(homePressed: Int) {
                     HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
                         if (page < pages.size) {
                             AppPage(
-                                apps = pages[page], cols = cols, showClock = page == 0 && clockOn,
+                                apps = pages[page], cols = cols, showClock = page == 0 && clockOn, showMot = page == 0 && motOn,
                                 cellH = cellH, iconSize = iconSize, allApps = apps
                             )
                         } else {
@@ -433,10 +436,14 @@ fun PageDots(pager: PagerState, count: Int, library: Boolean) {
 }
 
 @Composable
-fun AppPage(apps: List<AppEntry>, cols: Int, showClock: Boolean, cellH: Dp, iconSize: Dp, allApps: List<AppEntry>) {
+fun AppPage(apps: List<AppEntry>, cols: Int, showClock: Boolean, showMot: Boolean, cellH: Dp, iconSize: Dp, allApps: List<AppEntry>) {
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp)) {
         if (showClock) {
             ClockWidget()
+            Spacer(Modifier.height(12.dp))
+        }
+        if (showMot) {
+            MotCard()
             Spacer(Modifier.height(12.dp))
         }
         apps.chunked(cols).forEach { row ->

@@ -74,6 +74,7 @@ object Prefs {
     val lDockApps = Pref("l_dock_apps", "")
     val lHidden = Pref("l_hidden", emptySet<String>())
     val lClock = Pref("l_clock", true)
+    val lMot = Pref("l_mot", true)
     val lSearchBar = Pref("l_search", true)
     val lLibrary = Pref("l_library", true)
     val lSwipeDown = Pref("l_swipe_down", "notifications")
