@@ -25,10 +25,6 @@
 Aucune appli (sans root) ne peut modifier seule la barre d'état, le volet de notifications ou l'écran verrouillé de One UI.
 Maison fait tout ce qui est possible directement, et t'emmène en 1 clic vers les modules officiels **Samsung Good Lock** pour le reste.
 
-## Chahyn PC : contrôler l'ordinateur
-
-Une deuxième appli, **Chahyn PC**, pilote ton PC Windows depuis le téléphone (écran en direct, souris, clavier, alimentation, fichiers). Voir [pc/README.md](pc/README.md).
-
 ## Développement
 
 Kotlin + Jetpack Compose, minSdk 26, targetSdk 35. Chaque `push` compile l'APK via GitHub Actions (`.github/workflows/android.yml`).
