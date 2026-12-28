@@ -47,6 +47,8 @@ class MainActivity : ComponentActivity() {
         pendingLink = intent?.dataString
         setContent {
             PcTheme {
+                val dark = pal.dark
+                LaunchedEffect(dark) { enableEdgeToEdge() } // barres système accordées au thème, même s'il change en cours de route
                 val toast = Link.toast
                 LaunchedEffect(toast) {
                     if (toast != null) {
