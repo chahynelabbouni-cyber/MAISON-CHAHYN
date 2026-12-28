@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-faulthandler.dump_traceback_later(150, exit=True)  # un blocage doit se voir tout de suite
+faulthandler.dump_traceback_later(100, exit=True)  # un blocage doit se voir tout de suite
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from chahyn_pc import win  # noqa: E402
 from chahyn_pc.config import default_dir  # noqa: E402
@@ -45,11 +45,13 @@ root = tk.Tk()
 entry = tk.Entry(root, width=40)
 entry.pack()
 root.update()
-win._send([win._key(0x12, False), win._key(0x12, True)])
-root.lift()
-root.focus_force()
-entry.focus_force()
-root.update()
+entry.focus_set()
+hwnd = int(root.wm_frame(), 16)
+win.window_action(hwnd, "focus")
+for _ in range(10):
+    root.update()
+    time.sleep(0.05)
+assert win.user32.GetForegroundWindow() == hwnd, "fenêtre pas au premier plan"
 win.text("Été 😀 ok")
 win.keys(["enter"])
 for _ in range(20):

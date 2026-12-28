@@ -329,7 +329,7 @@ def window_action(hwnd: int, action: str):
     else:
         if user32.IsIconic(hwnd):
             user32.ShowWindow(hwnd, 9)
-        _send([_key(0x12, False), _key(0x12, True)])  # Windows n'accorde le premier plan qu'après une saisie
+        _send([_mouse(0x1)])  # mouvement nul : Windows n'accorde le premier plan qu'après une saisie
         user32.SetForegroundWindow(hwnd)
 
 

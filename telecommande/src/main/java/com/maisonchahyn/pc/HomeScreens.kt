@@ -164,7 +164,7 @@ fun HomeScreen(openSettings: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
         }
-        if (on && s != null) Dashboard(s)
+        if (on && s != null) Gauges(s)
 
         Header("Alimentation")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -194,6 +194,7 @@ fun HomeScreen(openSettings: () -> Unit) {
                 ask = Ask("Fermer la session Windows ?", "Toutes les applis se ferment et le contrôle à distance s'arrête jusqu'à la prochaine ouverture de session.", "Fermer la session") { power("logoff", ok = "Fermeture de la session") }
             })
         }
+        if (on && s != null) Details(s)
         Spacer(Modifier.navigationBarsPadding().height(TabSpace))
     }
     ask?.let { a -> Confirm(a.title, a.text, a.button, true, { ask = null }, a.go) }
@@ -221,7 +222,7 @@ private fun PowerTile(name: String, icon: ImageVector, color: Color, modifier: M
 private fun load(v: Double) = if (v > .9) Red else if (v > .75) Orange else Green
 
 @Composable
-private fun Dashboard(s: JSONObject) {
+private fun Gauges(s: JSONObject) {
     val ram = s.getJSONObject("ram")
     val cpu = s.getDouble("cpu") / 100
     val mem = ram.getDouble("used") / ram.getDouble("total")
@@ -239,6 +240,10 @@ private fun Dashboard(s: JSONObject) {
         }
         if (battery == null) T("Ce PC n'a pas de batterie.", 13, pal.sub, modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp), align = TextAlign.Center)
     }
+}
+
+@Composable
+private fun Details(s: JSONObject) {
     Header("Son et écran")
     Group {
         val vol = s.optJSONObject("volume")
