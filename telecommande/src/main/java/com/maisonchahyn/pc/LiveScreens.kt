@@ -191,7 +191,7 @@ fun LiveScreen(full: Boolean, setFull: (Boolean) -> Unit) {
     }
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(horizontal = 16.dp)) {
         Title("Écran") {
-            if (Link.live && Link.frame != null) T("● En direct · ${Link.fps} i/s", 14, Red, FontWeight.SemiBold)
+            if (Link.live && Link.frame != null) T(if (Link.fps > 0) "● En direct · ${Link.fps} i/s" else "● En direct", 14, Red, FontWeight.SemiBold)
         }
         val ratio = Link.screenW.toFloat() / Link.screenH
         Box(Modifier.fillMaxWidth().weight(1f, false).aspectRatio(ratio.coerceIn(.6f, 3f)).clip(RoundedCornerShape(18.dp)).background(Color.Black)) {

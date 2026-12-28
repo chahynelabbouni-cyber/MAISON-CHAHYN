@@ -61,10 +61,20 @@ print("saisie :", ascii(entry.get()))
 assert "ok" in entry.get()
 root.destroy()
 
+
+def picture():
+    from PIL import ImageGrab
+    img = ImageGrab.grab().convert("RGB")
+    img.save("fenetre-pc.png")
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=60)
+    print("IMAGE", base64.b64encode(buf.getvalue()).decode())
+
+
 if len(sys.argv) > 1:
     subprocess.Popen([sys.argv[1]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     ctx = ssl._create_unverified_context()
-    for _ in range(60):
+    for _ in range(16):
         time.sleep(1)
         try:
             c = http.client.HTTPSConnection("127.0.0.1", 47810, timeout=2, context=ctx)
@@ -74,14 +84,16 @@ if len(sys.argv) > 1:
         except OSError:
             continue
     else:
+        picture()
+        print("fenêtres", win.windows())
+        print(subprocess.run("tasklist | findstr /i chahyn & netstat -ano | findstr 4781", shell=True, capture_output=True, text=True).stdout)
+        print([(p.name, p.stat().st_size) for p in default_dir().iterdir()])
+        log = default_dir() / "erreur.log"
+        print(log.read_text("utf-8") if log.exists() else "aucun journal d'erreur")
+        subprocess.run("taskkill /f /im ChahynPC.exe & taskkill /f /im ChahynPC-Windows.exe", shell=True, capture_output=True)
         sys.exit("ChahynPC.exe ne répond pas")
     assert (default_dir() / "ChahynPC.exe").exists() and win.autostart_get()
     time.sleep(3)
-    from PIL import ImageGrab
-    img = ImageGrab.grab().convert("RGB")
-    img.save("fenetre-pc.png")
-    buf = io.BytesIO()
-    img.save(buf, "JPEG", quality=60)
-    print("IMAGE", base64.b64encode(buf.getvalue()).decode())
+    picture()
     subprocess.run(["taskkill", "/f", "/im", "ChahynPC.exe"], capture_output=True)
 print("TOUT EST OK")

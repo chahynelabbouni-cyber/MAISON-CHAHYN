@@ -98,6 +98,7 @@ pc = subprocess.Popen([sys.executable, "pc/run.py", "--demo", "--headless", "--d
 try:
     expect("EMPREINTE")
     code, fp = re.search(r"CODE (\S+) EMPREINTE (\S+)", log()).groups()
+    adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
     adb("install", "-r", "ChahynPC.apk")
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
     time.sleep(4)

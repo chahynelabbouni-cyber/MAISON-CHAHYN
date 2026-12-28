@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from pathlib import Path
 
 from .config import Config, default_dir
@@ -54,6 +55,20 @@ def headless(config, backend, port):
 
 
 def main():
+    try:
+        start()
+    except Exception:
+        text = traceback.format_exc()
+        folder = default_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "erreur.log").write_text(text, "utf-8")
+        if os.name == "nt" and getattr(sys, "frozen", False):
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, text[-900:], "Chahyn PC n'a pas pu démarrer", 0x10)
+        raise
+
+
+def start():
     p = argparse.ArgumentParser()
     p.add_argument("--hidden", action="store_true", help="démarrer sans fenêtre")
     p.add_argument("--first", action="store_true", help=argparse.SUPPRESS)

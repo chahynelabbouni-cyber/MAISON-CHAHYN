@@ -88,7 +88,7 @@ class Window:
         hosts, _ = network()
         link = (f"chahynpc://pair?c={code}&f={self.config.fingerprint}&p={self.port}"
                 f"&n={quote(pc_name())}&h={','.join(hosts[:4])}")
-        qr = qrcode.QRCode(box_size=5, border=2)
+        qr = qrcode.QRCode(box_size=max(4, round(self.root.winfo_fpixels("1i") / 96 * 5)), border=2)
         qr.add_data(link)
         self.photo = ImageTk.PhotoImage(qr.make_image().get_image().convert("RGB"))
         self.qr.configure(image=self.photo)
