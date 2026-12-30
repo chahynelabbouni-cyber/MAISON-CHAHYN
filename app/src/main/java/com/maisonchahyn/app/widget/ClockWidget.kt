@@ -9,7 +9,7 @@ import android.provider.AlarmClock
 import android.widget.RemoteViews
 import com.maisonchahyn.app.R
 
-/** Widget horloge en verre pour l'écran d'accueil Samsung (One UI Home) ou l'écran verrouillé. */
+/** Widget horloge en laque grenat pour l'écran d'accueil Samsung (One UI Home) ou l'écran verrouillé. */
 class ClockWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val pi = PendingIntent.getActivity(
@@ -19,7 +19,7 @@ class ClockWidget : AppWidgetProvider() {
         )
         for (id in ids) {
             val rv = RemoteViews(context.packageName, R.layout.widget_clock)
-            rv.setOnClickPendingIntent(R.id.widget_root, pi)
+            rv.setOnClickPendingIntent(android.R.id.background, pi)
             manager.updateAppWidget(id, rv)
         }
     }

@@ -189,7 +189,7 @@ fun EcranScreen() {
 
         GlassCard(title = "Dock, recherche et pages", icon = Icons.Rounded.Dock, iconColor = IosTeal) {
             SettingSwitch("Dock en verre liquide", "Tes 4–5 applis favorites en bas", Prefs.lDock.value) { Prefs.lDock.value = it }
-            SettingSwitch("Widget horloge en verre", "Heure, date et batterie en haut de la 1re page", Prefs.lClock.value) { Prefs.lClock.value = it }
+            SettingSwitch("Widget horloge", "Heure, date et batterie en haut de la 1re page", Prefs.lClock.value) { Prefs.lClock.value = it }
             SettingSwitch("Bouton « Rechercher »", "Comme sur iOS, au-dessus du dock", Prefs.lSearchBar.value) { Prefs.lSearchBar.value = it }
             SettingSwitch("Bibliothèque d'apps", "Dernière page : applis classées par catégorie", Prefs.lLibrary.value) { Prefs.lLibrary.value = it }
             Text("Glisser vers le bas", color = Color.White, fontSize = 16.sp)
@@ -227,7 +227,7 @@ fun EcranScreen() {
         }
 
         GlassCard(title = "Widget pour One UI Home", icon = Icons.Rounded.Widgets, iconColor = IosGreen) {
-            BodyText("Tu préfères garder l'écran d'accueil Samsung ? Ajoute-y quand même l'horloge en verre de Maison.")
+            BodyText("Tu préfères garder l'écran d'accueil Samsung ? Ajoute-y quand même l'horloge de Maison.")
             SecondaryButton("Ajouter le widget horloge", Modifier.fillMaxWidth()) {
                 epinglerWidget(ctx, ClockWidget::class.java)
             }

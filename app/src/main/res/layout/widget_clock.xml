@@ -1,34 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/glass_widget_bg"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:padding="18dp">
+    android:background="@drawable/widget_fond"
+    android:clipToOutline="true"
+    tools:targetApi="31">
 
-    <TextClock
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-light"
-        android:format12Hour="HH:mm"
-        android:format24Hour="HH:mm"
-        android:shadowColor="#55000000"
-        android:shadowDy="2"
-        android:shadowRadius="6"
-        android:textColor="#FFFFFFFF"
-        android:textSize="56sp" />
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_laque" />
 
-    <TextClock
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-medium"
-        android:format12Hour="EEEE d MMMM"
-        android:format24Hour="EEEE d MMMM"
-        android:shadowColor="#55000000"
-        android:shadowDy="1"
-        android:shadowRadius="4"
-        android:textColor="#E6FFFFFF"
-        android:textSize="16sp" />
-</LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="8dp">
+
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#FFFFFFFF"
+            android:textSize="54sp" />
+
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="3dp"
+            android:layout_marginBottom="5dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_feu" />
+
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:format12Hour="EEEE d MMMM"
+            android:format24Hour="EEEE d MMMM"
+            android:maxLines="1"
+            android:textColor="#FFFFFFFF"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_lisere" />
+</FrameLayout>

@@ -4,7 +4,7 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/mot_widget_bg"
+    android:background="@drawable/widget_fond"
     android:clipToOutline="true"
     tools:targetApi="31">
 
@@ -13,7 +13,7 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
-        android:src="@drawable/mot_coucher_soleil" />
+        android:src="@drawable/widget_laque" />
 
     <LinearLayout
         android:id="@+id/mot_contenu"
@@ -36,7 +36,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="@string/mot_titre"
-                android:textColor="#D9FFFFFF"
+                android:textColor="#EBFFFFFF"
                 android:textSize="13sp" />
 
             <TextView
@@ -45,7 +45,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text="adjectif"
-                android:textColor="#D9FFFFFF"
+                android:textColor="#EBFFFFFF"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -60,7 +60,7 @@
             android:gravity="center_vertical"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:shadowColor="#66201638"
+            android:shadowColor="#66200008"
             android:shadowDy="1"
             android:shadowRadius="6"
             android:text="Sublime"
@@ -73,7 +73,7 @@
             android:layout_height="3dp"
             android:layout_marginBottom="6dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/mot_feu_arriere" />
+            android:src="@drawable/widget_feu" />
 
         <TextView
             android:id="@+id/mot_sens"
@@ -81,7 +81,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="2"
-            android:shadowColor="#80201638"
+            android:shadowColor="#66200008"
             android:shadowDy="1"
             android:shadowRadius="5"
             android:text="D’une beauté qui élève et impressionne."
@@ -95,7 +95,7 @@
             android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:shadowColor="#80201638"
+            android:shadowColor="#66200008"
             android:shadowDy="1"
             android:shadowRadius="5"
             android:textColor="#E6FFFFFF"
@@ -121,4 +121,11 @@
             android:textColor="#FFFFFFFF"
             android:textSize="13sp" />
     </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_lisere" />
 </FrameLayout>

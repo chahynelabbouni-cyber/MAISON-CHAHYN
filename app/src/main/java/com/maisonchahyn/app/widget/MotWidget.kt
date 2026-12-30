@@ -16,7 +16,7 @@ import com.maisonchahyn.app.mots.MotsDuJour
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Widget « Mot du jour » : un mot soigné par jour, sur un coucher de soleil violet et rose. */
+/** Widget « Mot du jour » : un mot soigné par jour, sur la même laque grenat que l'horloge. */
 class MotWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {

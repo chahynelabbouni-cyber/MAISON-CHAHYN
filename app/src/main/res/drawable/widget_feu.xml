@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La ligne lumineuse rouge, comme le bandeau de feux arrière -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:startColor="#FFFFE4E6" android:centerColor="#FFFF5266" android:endColor="#00FF5266" />
+    <corners android:radius="2dp" />
+</shape>

@@ -113,6 +113,8 @@ import com.maisonchahyn.app.system.SystemTools
 import com.maisonchahyn.app.toast
 import com.maisonchahyn.app.ui.Backdrop
 import com.maisonchahyn.app.ui.BackdropHost
+import com.maisonchahyn.app.ui.CarteLaque
+import com.maisonchahyn.app.ui.LigneFeu
 import com.maisonchahyn.app.ui.LiquidGlass
 import com.maisonchahyn.app.ui.MaisonTheme
 import com.maisonchahyn.app.ui.WallpaperStore
@@ -558,10 +560,12 @@ fun ClockWidget() {
     val date = remember(now) {
         SimpleDateFormat("EEEE d MMMM", Locale.FRENCH).format(now).replaceFirstChar { it.uppercase() }
     }
-    LiquidGlass(Modifier.fillMaxWidth().height(170.dp)) {
+    CarteLaque(Modifier.fillMaxWidth().height(170.dp)) {
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.Center) {
             Text(date, color = Color.White.copy(alpha = 0.9f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(time, color = Color.White, fontSize = 66.sp, fontWeight = FontWeight.Light, lineHeight = 70.sp)
+            LigneFeu()
+            Spacer(Modifier.height(6.dp))
             if (battery >= 0) Text("🔋 $battery %", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
         }
     }
